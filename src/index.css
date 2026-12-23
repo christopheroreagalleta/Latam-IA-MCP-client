@@ -1,6 +1,42 @@
 @import "tailwindcss";
 @tailwind utilities;
 
-body {
-  min-width: 400px; /* Adjust this value as needed */
+:root {
+  --lau-bg: #f8fafc;
+  --lau-card: #ffffff;
+  --lau-border: #e2e6ec;
+  --lau-primary: #173a82;
+  --lau-accent: #39ac60;
+  --lau-text: #0f172a;
+  --lau-muted: #526077;
 }
+
+body.lau-theme {
+  min-width: 360px;
+  background-color: var(--lau-bg);
+  color: var(--lau-text);
+  background-image:
+    radial-gradient(circle at 15% 0%, rgba(102, 188, 235, 0.16) 0%, transparent 45%),
+    radial-gradient(circle at 85% 90%, rgba(57, 172, 96, 0.08) 0%, transparent 45%);
+}
+
+/* Harmonize legacy component utility classes to LAU institutional palette */
+.lau-theme .bg-gray-900 { background-color: var(--lau-bg) !important; color: var(--lau-text) !important; }
+.lau-theme .bg-gray-800 {
+  background-color: var(--lau-card) !important;
+  color: var(--lau-text) !important;
+  border: 1px solid var(--lau-border) !important;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04) !important;
+}
+.lau-theme .bg-gray-700 { background-color: #f1f5f9 !important; color: var(--lau-text) !important; border-color: var(--lau-border) !important; }
+.lau-theme .text-sky-400 { color: var(--lau-primary) !important; }
+.lau-theme .text-gray-100, .lau-theme .text-gray-200, .lau-theme .text-gray-300 { color: var(--lau-text) !important; }
+.lau-theme .text-gray-400 { color: var(--lau-muted) !important; }
+.lau-theme .border-gray-700, .lau-theme .border-gray-600 { border-color: var(--lau-border) !important; }
+.lau-theme input, .lau-theme select, .lau-theme textarea {
+  background-color: #ffffff !important;
+  color: var(--lau-text) !important;
+  border-color: var(--lau-border) !important;
+}
+.lau-theme .bg-sky-600, .lau-theme .bg-sky-500 { background-color: var(--lau-primary) !important; color: #ffffff !important; }
+.lau-theme .hover\:bg-sky-700:hover, .lau-theme .hover\:bg-sky-600:hover { background-color: #102a60 !important; }

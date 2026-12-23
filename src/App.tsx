@@ -91,7 +91,7 @@ const App: React.FC = () => {
             if (currentAgentConfig.apiKeys.claude) llmInstance = new ChatAnthropic({ apiKey: currentAgentConfig.apiKeys.claude });
             break;
           case 'gemini':
-            if (currentAgentConfig.apiKeys.gemini) llmInstance = new ChatGoogleGenerativeAI({ apiKey: currentAgentConfig.apiKeys.gemini, model: "gemini-2.5-flash-preview-04-17" });
+            if (currentAgentConfig.apiKeys.gemini) llmInstance = new ChatGoogleGenerativeAI({ apiKey: currentAgentConfig.apiKeys.gemini, model: "gemini-2.5-flash" });
             break;
         }
         if (!llmInstance) {
@@ -214,31 +214,27 @@ const App: React.FC = () => {
     }
   };
 
+  useEffect(() => {
+    document.body.classList.add('lau-theme');
+    return () => document.body.classList.remove('lau-theme');
+  }, []);
+
   if (loadingAuth) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-screen bg-gray-900 text-gray-300">
-        <LoadingSpinnerIcon className="w-12 h-12 text-sky-400" />
-        <p className="ml-4 text-xl mt-4">Loading Application...</p>
+      <div className="flex flex-col items-center justify-center min-h-screen bg-[#f8fafc] text-slate-700">
+        <LoadingSpinnerIcon className="w-12 h-12 text-[#173A82]" />
+        <p className="ml-4 text-lg font-semibold mt-4">Loading LATAM IA MCP Client...</p>
       </div>
     );
   }
 
   return (
-    <div className="flex flex-col min-h-screen bg-gray-900 text-gray-100">
+    <div className="flex flex-col min-h-screen text-slate-900">
       <Header user={user} signOut={signOut} />
-      <main className="flex-grow container mx-auto p-4 md:p-6 lg:p-8">
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 md:gap-8">
+      <main className="flex-grow container mx-auto p-4 md:p-6 lg:p-8 max-w-7xl">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
 
-          <div className="lg:col-span-3 space-y-6 md:space-y-8">
-            <div className="bg-gray-800 p-6 rounded-xl shadow-xl">
-              <h2 className="text-xl font-semibold text-sky-400 mb-2">
-                Welcome to MCP LLM Client!
-              </h2>
-              <p className="text-gray-400">Manage your LLM API keys, select your preferred provider, configure MCP server connections, and chat with AI.</p>
-            </div>
-          </div>
-
-          <div className="lg:col-span-1 space-y-6 md:space-y-8">
+          <div className="lg:col-span-4 space-y-5">
             <ApiKeyManager
               apiKeys={apiKeys}
               onApiKeysChange={handleApiKeysChange}
@@ -255,8 +251,7 @@ const App: React.FC = () => {
             />
           </div>
 
-          <div className="lg:col-span-2 space-y-6 md:space-y-8">
-            {/* Render LLMChat only after both keys and servers are loaded */}
+          <div className="lg:col-span-8 space-y-5">
             {keysLoadedFromStorage && serversLoadedFromStorage && (
               <LLMChat
                 apiKeys={apiKeys}

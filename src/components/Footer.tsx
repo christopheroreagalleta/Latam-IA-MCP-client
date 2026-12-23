@@ -3,10 +3,18 @@ import React from 'react';
 const Footer: React.FC = () => {
   const currentYear = new Date().getFullYear();
   return (
-    <footer className="bg-gray-800 text-gray-400 text-center p-6 mt-auto shadow-inner">
-      <p>&copy; {currentYear} MCP LLM Client. All rights reserved.</p>
-      <p className="text-xs mt-1">
-        This is a demonstration application. Handle API keys with care.
+    <footer className="mt-auto border-t border-slate-200 bg-white py-5 text-center text-xs text-slate-500">
+      <p>
+        &copy; {currentYear} LATAM IA · Universal MCP Client (Bring Your Own Token). Open-source by{' '}
+        <a
+          href="https://christopheroreagalleta.is-a.dev/"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="font-semibold text-[#173A82] hover:underline"
+        >
+          Christopher Orea
+        </a>
+        .
       </p>
     </footer>
   );
