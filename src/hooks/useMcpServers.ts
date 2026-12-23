@@ -12,6 +12,7 @@ interface UseMcpServersReturn {
   mcpServers: MCPServer[];
   serversLoadedFromStorage: boolean;
   handleAddServer: (name: string, url: string, bearerToken?: string) => void;
+  handleUpdateServer: (serverId: string, name: string, url: string, bearerToken?: string) => void;
   handleRemoveServer: (serverId: string) => void;
   handleConnectToServer: (serverId: string) => Promise<void>;
   mcpCleanup: McpServerCleanupFn | undefined;
@@ -86,6 +87,24 @@ export const useMcpServers = ({}: UseMcpServersProps): UseMcpServersReturn => {
       transport: undefined,
     };
     updateServers(prev => [...prev, newServer]);
+  }, [updateServers]);
+
+  const handleUpdateServer = useCallback((serverId: string, name: string, url: string, bearerToken?: string) => {
+    updateServers(prev => prev.map(server => {
+      if (server.id !== serverId) return server;
+      if (server.transport) {
+        try { server.transport.close(); } catch (_) {}
+      }
+      return {
+        ...server,
+        name: name.trim(),
+        url: url.trim(),
+        bearerToken: bearerToken?.trim() || undefined,
+        status: 'idle',
+        statusMessage: 'Updated — click Connect to verify',
+        transport: undefined,
+      };
+    }));
   }, [updateServers]);
 
   const handleRemoveServer = useCallback((serverId: string) => {
@@ -180,6 +199,7 @@ export const useMcpServers = ({}: UseMcpServersProps): UseMcpServersReturn => {
     mcpServers,
     serversLoadedFromStorage,
     handleAddServer,
+    handleUpdateServer,
     handleRemoveServer,
     handleConnectToServer,
     mcpCleanup,
