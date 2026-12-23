@@ -1,4 +1,4 @@
-import React from 'react'; 
+import React from 'react';
 import ReactMarkdown from 'react-markdown';
 import { ApiKeys, ChatMessage, LLMProvider, MCPServer, LLMService } from '../types';
 import { LoadingSpinnerIcon, OpenAiIcon, ClaudeIcon, GeminiIcon, BrainIcon } from '../constants';
@@ -11,8 +11,14 @@ interface LLMChatProps {
   mcpServers: MCPServer[];
   keysLoadedFromStorage: boolean;
   langchainAgent: ReturnType<typeof createReactAgent> | null;
-  activeLLMService: LLMService | null; 
+  activeLLMService: LLMService | null;
 }
+
+const STARTER_PROMPTS = [
+  'What MCP tools are currently available?',
+  'Explain how Model Context Protocol (MCP) works.',
+  'Summarize my connected workspace.',
+];
 
 const LLMChat: React.FC<LLMChatProps> = ({
   apiKeys,
@@ -20,9 +26,8 @@ const LLMChat: React.FC<LLMChatProps> = ({
   mcpServers,
   keysLoadedFromStorage,
   langchainAgent,
-  activeLLMService
+  activeLLMService,
 }) => {
-  
   const { messages, input, setInput, isLoading, handleSend, messagesEndRef, chatContainerRef } = useChat({
     apiKeys,
     activeProvider,
@@ -32,89 +37,151 @@ const LLMChat: React.FC<LLMChatProps> = ({
     activeLLMService,
   });
 
-  
-  
   const isCurrentProviderEffectivelyAvailable = activeLLMService?.isAvailable(apiKeys[activeProvider]) || false;
+  const connectedCount = mcpServers.filter((s) => s.status === 'connected').length;
 
   const getBubbleClasses = (sender: ChatMessage['sender']) => {
     switch (sender) {
       case 'user':
-        return 'bg-sky-600 text-white self-end rounded-t-xl rounded-bl-xl';
+        return 'bg-[#173A82] text-white self-end rounded-2xl rounded-br-sm';
       case 'bot':
-        return 'bg-gray-700 text-gray-200 self-start rounded-t-xl rounded-br-xl';
+        return 'bg-slate-50 text-slate-800 border border-slate-200 self-start rounded-2xl rounded-bl-sm';
       case 'system':
-        return 'bg-transparent text-gray-400 self-center text-xs italic px-2 py-1 text-center';
+        return 'bg-slate-100 text-slate-500 self-center text-[11px] font-medium px-3 py-1 rounded-full text-center';
       case 'error':
-        return 'bg-red-700/60 text-red-200 self-start rounded-lg border border-red-600';
+        return 'bg-red-50 text-red-700 border border-red-200 self-start rounded-xl';
       default:
-        return 'bg-gray-600 text-white self-start rounded-lg';
+        return 'bg-slate-100 text-slate-800 self-start rounded-xl';
     }
   };
 
   const getPlaceholderText = () => {
-    if (!keysLoadedFromStorage) return "Cargando claves API...";
-    if (langchainAgent) return "Type your message to the Langchain agent..."; 
+    if (!keysLoadedFromStorage) return 'Loading API keys...';
+    if (langchainAgent) return 'Ask your MCP agent anything...';
     const providerName = activeProvider.charAt(0).toUpperCase() + activeProvider.slice(1);
-    
-    if (isCurrentProviderEffectivelyAvailable) return `Type your message to ${providerName}...`;
-    return `${providerName} API Key not configured`;
+    if (isCurrentProviderEffectivelyAvailable) return `Message ${providerName}...`;
+    return `Enter your ${providerName} API key on the left to start`;
   };
 
   const ProviderIcon = () => {
-    if (langchainAgent) return <BrainIcon className="mr-3 text-sky-400 h-6 w-6" />; 
+    if (langchainAgent) return <BrainIcon className="h-5 w-5 text-[#39AC60]" />;
     switch (activeProvider) {
-      case 'gemini': return <GeminiIcon className="mr-3 text-sky-400 h-6 w-6" />;
-      case 'openai': return <OpenAiIcon className="mr-3 text-sky-400 h-6 w-6" />;
-      case 'claude': return <ClaudeIcon className="mr-3 text-sky-400 h-6 w-6" />;
-      default: return <BrainIcon className="mr-3 text-sky-400 h-6 w-6" />;
+      case 'gemini':
+        return <GeminiIcon className="h-5 w-5 text-[#173A82]" />;
+      case 'openai':
+        return <OpenAiIcon className="h-5 w-5 text-[#173A82]" />;
+      case 'claude':
+        return <ClaudeIcon className="h-5 w-5 text-[#173A82]" />;
+      default:
+        return <BrainIcon className="h-5 w-5 text-[#173A82]" />;
     }
   };
 
-  const providerTitleName = langchainAgent ? "Langchain Agent" : activeProvider.charAt(0).toUpperCase() + activeProvider.slice(1); 
+  const providerTitleName = langchainAgent
+    ? 'MCP Agent'
+    : activeProvider.charAt(0).toUpperCase() + activeProvider.slice(1);
 
-  
-  const isInputDisabled = isLoading || !keysLoadedFromStorage || (!langchainAgent && !isCurrentProviderEffectivelyAvailable && mcpServers.every(server => server.status !== 'connected'));
+  const isInputDisabled =
+    isLoading ||
+    !keysLoadedFromStorage ||
+    (!langchainAgent && !isCurrentProviderEffectivelyAvailable && connectedCount === 0);
 
-  
-  const isSendButtonDisabled = isLoading || !input.trim() || !keysLoadedFromStorage || (!langchainAgent && !isCurrentProviderEffectivelyAvailable && mcpServers.every(server => server.status !== 'connected'));
+  const isSendButtonDisabled = isInputDisabled || !input.trim();
 
   return (
-    <div className="p-4 sm:p-6 bg-gray-800 rounded-xl shadow-xl flex flex-col h-[80vh] max-h-[900px] min-h-[400px] overflow-hidden">
-      <h2 className="text-xl sm:text-2xl font-semibold text-sky-400 mb-4 flex items-center">
-        <ProviderIcon /> Chat with {providerTitleName}
-      </h2>
+    <section className="flex h-[76vh] max-h-[820px] min-h-[460px] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50/70 px-5 py-3.5">
+        <div className="flex items-center gap-2.5">
+          <ProviderIcon />
+          <div>
+            <h2 className="text-sm font-bold text-slate-900 sm:text-base">
+              Chat with {providerTitleName}
+            </h2>
+            <p className="text-[11px] text-slate-500">
+              {connectedCount > 0
+                ? `${connectedCount} MCP server${connectedCount > 1 ? 's' : ''} connected`
+                : 'Direct LLM mode · Connect an MCP server on the left for tool use'}
+            </p>
+          </div>
+        </div>
+        <span
+          className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${
+            isCurrentProviderEffectivelyAvailable
+              ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+              : 'border-amber-200 bg-amber-50 text-amber-700'
+          }`}
+        >
+          <span
+            className={`h-1.5 w-1.5 rounded-full ${
+              isCurrentProviderEffectivelyAvailable ? 'bg-[#39AC60]' : 'bg-amber-500'
+            }`}
+          />
+          {isCurrentProviderEffectivelyAvailable ? 'Token Active' : 'Token Needed'}
+        </span>
+      </div>
+
       {!keysLoadedFromStorage ? (
-        <div className="flex items-center justify-center h-full">
-          <LoadingSpinnerIcon className="w-6 h-6 text-sky-400 mr-2" />
-          <span className="text-gray-300">Cargando claves API...</span>
+        <div className="flex flex-1 items-center justify-center gap-2 text-sm text-slate-500">
+          <LoadingSpinnerIcon className="h-5 w-5 text-[#173A82]" />
+          <span>Loading API keys...</span>
         </div>
       ) : (
         <>
-          {!langchainAgent && !isCurrentProviderEffectivelyAvailable && messages.length <= 1 && ( 
-            <div className="p-3 mb-4 text-center bg-yellow-800/60 text-yellow-300 rounded-lg border border-yellow-700 text-sm">
-              {getPlaceholderText()}. Chat features disabled.
-            </div>
-          )}
-          <div ref={chatContainerRef} className="flex-grow overflow-y-auto mb-4 p-3 space-y-4 bg-gray-850 rounded-lg border border-gray-700 custom-scrollbar min-h-0" style={{minHeight: 0, maxHeight: '100%'}}>
-            {messages.map(msg => (
-              <div key={msg.id} className={`flex ${msg.sender === 'user' ? 'justify-end' : msg.sender === 'system' ? 'justify-center' : 'justify-start'}`}>
+          <div
+            ref={chatContainerRef}
+            className="flex-1 space-y-3 overflow-y-auto p-4 sm:p-5 custom-scrollbar min-h-0"
+          >
+            {messages.length <= 1 && (
+              <div className="mb-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
+                <p className="text-xs font-semibold text-slate-700">Quick Starters</p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {STARTER_PROMPTS.map((q) => (
+                    <button
+                      key={q}
+                      type="button"
+                      disabled={isInputDisabled}
+                      onClick={() => setInput(q)}
+                      className="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-700 hover:border-[#173A82] hover:text-[#173A82] disabled:opacity-50 transition-colors cursor-pointer"
+                    >
+                      {q}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {messages.map((msg) => (
+              <div
+                key={msg.id}
+                className={`flex ${
+                  msg.sender === 'user'
+                    ? 'justify-end'
+                    : msg.sender === 'system'
+                      ? 'justify-center'
+                      : 'justify-start'
+                }`}
+              >
                 <div
-                  className={`max-w-xs md:max-w-md lg:max-w-lg px-3.5 py-2.5 shadow ${getBubbleClasses(msg.sender)}`}
+                  className={`max-w-[88%] sm:max-w-[78%] px-4 py-2.5 shadow-xs ${getBubbleClasses(msg.sender)}`}
                   style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}
                 >
                   <div className="text-sm leading-relaxed">
                     {msg.sender === 'bot' && msg.text === '' ? (
-                      <span className="inline-block animate-pulse text-sky-300">...</span>
+                      <span className="inline-flex items-center gap-1 py-1">
+                        <span className="h-1.5 w-1.5 rounded-full bg-[#173A82] animate-bounce" />
+                        <span className="h-1.5 w-1.5 rounded-full bg-[#173A82] animate-bounce [animation-delay:0.15s]" />
+                        <span className="h-1.5 w-1.5 rounded-full bg-[#173A82] animate-bounce [animation-delay:0.3s]" />
+                      </span>
                     ) : msg.sender === 'bot' ? (
-                      <div className="prose prose-invert max-w-none">
+                      <div className="prose prose-sm prose-slate max-w-none">
                         <ReactMarkdown
                           components={{
                             a: (props) => (
-                              <a 
-                                {...props} 
-                                target="_blank" 
+                              <a
+                                {...props}
+                                target="_blank"
                                 rel="noopener noreferrer"
-                                className="text-sky-400 underline hover:text-sky-300 transition-colors"
+                                className="font-medium text-[#173A82] underline hover:text-[#39AC60]"
                               >
                                 {props.children}
                               </a>
@@ -129,37 +196,44 @@ const LLMChat: React.FC<LLMChatProps> = ({
                     )}
                   </div>
                   {msg.sender !== 'system' && (
-                    <p className={`text-xs mt-1.5 ${msg.sender === 'user' ? 'text-sky-200/80' : 'text-gray-400/80'} text-right`}>
+                    <p
+                      className={`mt-1 text-right text-[10px] ${
+                        msg.sender === 'user' ? 'text-white/75' : 'text-slate-400'
+                      }`}
+                    >
                       {msg.timestamp.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
                     </p>
                   )}
-
                 </div>
               </div>
             ))}
             <div ref={messagesEndRef} />
           </div>
-          <div className="flex items-center border-t border-gray-700 pt-4">
-            <input
-              type="text"
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              onKeyPress={(e) => e.key === 'Enter' && !isSendButtonDisabled && handleSend()} 
-              placeholder={getPlaceholderText()}
-              className="flex-grow px-4 py-2.5 bg-gray-700 border border-gray-600 rounded-l-lg text-gray-200 focus:ring-1 focus:ring-sky-500 focus:border-sky-500 transition-colors disabled:opacity-60"
-              disabled={isInputDisabled} 
-            />
-            <button
-              onClick={handleSend} 
-              disabled={isSendButtonDisabled} 
-              className="bg-sky-600 hover:bg-sky-700 text-white font-semibold py-2.5 px-5 sm:px-6 rounded-r-lg transition duration-150 ease-in-out transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:ring-opacity-75 disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center min-w-[80px] sm:min-w-[100px]"
-            >
-              {isLoading ? <LoadingSpinnerIcon className="w-5 h-5 text-white" /> : 'Send'}
-            </button>
+
+          <div className="border-t border-slate-200 bg-slate-50/70 p-3.5 sm:p-4">
+            <div className="flex items-center gap-2">
+              <input
+                type="text"
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && !isSendButtonDisabled && handleSend()}
+                placeholder={getPlaceholderText()}
+                disabled={isInputDisabled}
+                className="flex-1 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-900 focus:border-[#173A82] focus:outline-none focus:ring-2 focus:ring-[#173A82]/15 disabled:opacity-60"
+              />
+              <button
+                type="button"
+                onClick={handleSend}
+                disabled={isSendButtonDisabled}
+                className="inline-flex min-w-[88px] items-center justify-center rounded-xl bg-[#173A82] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#102a60] disabled:cursor-not-allowed disabled:opacity-50 transition-colors cursor-pointer"
+              >
+                {isLoading ? <LoadingSpinnerIcon className="h-4 w-4 text-white" /> : 'Send'}
+              </button>
+            </div>
           </div>
         </>
       )}
-    </div>
+    </section>
   );
 };
 
