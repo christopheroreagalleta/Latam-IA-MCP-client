@@ -40,6 +40,7 @@ const App: React.FC = () => {
     mcpServers,
     serversLoadedFromStorage,
     handleAddServer,
+    handleUpdateServer,
     handleRemoveServer,
     handleConnectToServer,
     mcpCleanup,
@@ -245,6 +246,7 @@ const App: React.FC = () => {
             <ServerConnection
               servers={mcpServers}
               onAddServer={handleAddServer}
+              onUpdateServer={handleUpdateServer}
               onRemoveServer={handleRemoveServer}
               onConnectToServer={handleConnectToServer}
               serversLoadedFromStorage={serversLoadedFromStorage}
