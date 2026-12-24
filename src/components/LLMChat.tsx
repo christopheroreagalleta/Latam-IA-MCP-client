@@ -162,10 +162,14 @@ const LLMChat: React.FC<LLMChatProps> = ({
                 }`}
               >
                 <div
-                  className={`max-w-[88%] sm:max-w-[78%] px-4 py-2.5 shadow-xs ${getBubbleClasses(msg.sender)}`}
-                  style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}
+                  className={`min-w-0 max-w-[92%] sm:max-w-[82%] overflow-hidden px-4 py-2.5 shadow-xs ${getBubbleClasses(msg.sender)}`}
+                  style={{
+                    whiteSpace: msg.sender === 'bot' ? 'normal' : 'pre-wrap',
+                    overflowWrap: 'anywhere',
+                    wordBreak: 'break-word',
+                  }}
                 >
-                  <div className="text-sm leading-relaxed">
+                  <div className="min-w-0 text-sm leading-relaxed">
                     {msg.sender === 'bot' && msg.text === '' ? (
                       <span className="inline-flex items-center gap-1 py-1">
                         <span className="h-1.5 w-1.5 rounded-full bg-[#173A82] animate-bounce" />
@@ -173,7 +177,7 @@ const LLMChat: React.FC<LLMChatProps> = ({
                         <span className="h-1.5 w-1.5 rounded-full bg-[#173A82] animate-bounce [animation-delay:0.3s]" />
                       </span>
                     ) : msg.sender === 'bot' ? (
-                      <div className="prose prose-sm prose-slate max-w-none">
+                      <div className="prose prose-sm prose-slate max-w-none min-w-0 space-y-2 [&>*:first-child]:mt-0 [&>*:last-child]:mb-0">
                         <ReactMarkdown
                           components={{
                             a: (props) => (
@@ -186,6 +190,25 @@ const LLMChat: React.FC<LLMChatProps> = ({
                                 {props.children}
                               </a>
                             ),
+                            table: (props) => (
+                              <div className="my-2 w-full max-w-full overflow-x-auto rounded-lg border border-slate-200">
+                                <table className="w-full border-collapse text-xs" {...props} />
+                              </div>
+                            ),
+                            th: (props) => (
+                              <th className="border border-slate-200 bg-slate-100 px-2.5 py-1.5 text-left font-bold text-[#173A82]" {...props} />
+                            ),
+                            td: (props) => (
+                              <td className="border border-slate-200 px-2.5 py-1.5 align-top" {...props} />
+                            ),
+                            pre: (props) => (
+                              <pre className="my-2 max-w-full overflow-x-auto whitespace-pre-wrap break-words rounded-lg bg-slate-900 p-3 font-mono text-xs text-slate-100" {...props} />
+                            ),
+                            code: (props) => (
+                              <code className="rounded bg-slate-200/80 px-1 py-0.5 font-mono text-[0.82em]" {...props} />
+                            ),
+                            ul: (props) => <ul className="my-1.5 list-disc space-y-1 pl-5" {...props} />,
+                            ol: (props) => <ol className="my-1.5 list-decimal space-y-1 pl-5" {...props} />,
                           }}
                         >
                           {msg.text}

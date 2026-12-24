@@ -118,15 +118,23 @@ export const useChat = ({
         }).filter(msg => msg !== null);
         const agentFinalState = await langchainAgent.invoke(
           { messages: langchainMessages },
-          { configurable: { thread_id: "chat-thread" } }
+          { configurable: { thread_id: "chat-thread" }, recursionLimit: 30 }
         );
         const finalMessages = agentFinalState?.messages;
         const lastMessage = Array.isArray(finalMessages) && finalMessages.length > 0
           ? finalMessages[finalMessages.length - 1]
           : undefined;
-        if (lastMessage && typeof lastMessage === 'object' && 'content' in lastMessage && typeof lastMessage.content === 'string') {
-          botResponseText = lastMessage.content;
-        } else {
+        if (lastMessage && typeof lastMessage === 'object' && 'content' in lastMessage) {
+          if (typeof lastMessage.content === 'string') {
+            botResponseText = lastMessage.content;
+          } else if (Array.isArray(lastMessage.content)) {
+            botResponseText = (lastMessage.content as any[])
+              .map((part) => (typeof part === 'string' ? part : part?.text || ''))
+              .join('\n')
+              .trim();
+          }
+        }
+        if (!botResponseText) {
           botResponseText = "Received an unexpected or empty response from the AI agent.";
           errorOccurred = true;
         }
