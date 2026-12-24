@@ -10,26 +10,51 @@ interface DiscoveredTool {
   server: MCPServer;
 }
 
+const UNSUPPORTED_GEMINI_SCHEMA_KEYS = new Set([
+  '$schema',
+  '$defs',
+  'definitions',
+  'additionalProperties',
+  'default',
+  'title',
+  'exclusiveMinimum',
+  'exclusiveMaximum',
+  'examples',
+]);
+
 function sanitizeSchemaForGemini(schema: any): Record<string, any> {
   if (!schema || typeof schema !== 'object') {
     return { type: 'object', properties: {} };
   }
+  if (Array.isArray(schema.anyOf)) {
+    const nonNull = schema.anyOf.filter((s: any) => s && s.type !== 'null');
+    if (nonNull.length === 1) {
+      const merged = sanitizeSchemaForGemini(nonNull[0]);
+      if (schema.description && !merged.description) merged.description = schema.description;
+      if (schema.anyOf.some((s: any) => s?.type === 'null')) merged.nullable = true;
+      return merged;
+    }
+  }
   const copy: Record<string, any> = {};
   for (const [k, v] of Object.entries(schema)) {
-    if (k === '$schema' || k === 'additionalProperties' || k === 'default') continue;
+    if (UNSUPPORTED_GEMINI_SCHEMA_KEYS.has(k)) continue;
     if (k === 'properties' && v && typeof v === 'object') {
       const props: Record<string, any> = {};
       for (const [pk, pv] of Object.entries(v as Record<string, any>)) {
         props[pk] = sanitizeSchemaForGemini(pv);
       }
       copy.properties = props;
-    } else if (k === 'items' && v && typeof v === 'object') {
-      copy.items = sanitizeSchemaForGemini(v);
+    } else if (Array.isArray(v)) {
+      copy[k] = v.map((item) => (item && typeof item === 'object' ? sanitizeSchemaForGemini(item) : item));
+    } else if (v && typeof v === 'object') {
+      copy[k] = sanitizeSchemaForGemini(v);
     } else {
       copy[k] = v;
     }
   }
-  if (!copy.type) copy.type = 'object';
+  if (!copy.type && !copy.anyOf && !copy.oneOf && !copy.allOf) {
+    copy.type = 'object';
+  }
   return copy;
 }
 
