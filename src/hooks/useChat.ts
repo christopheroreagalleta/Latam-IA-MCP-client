@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, useCallback } from 'react';
 import { ApiKeys, ChatMessage, LLMProvider, MCPServer, LLMService } from '../types';
 import { createReactAgent } from "@langchain/langgraph/prebuilt";
 import { HumanMessage, AIMessage } from "@langchain/core/messages";
+import { runMcpToolChat } from '../services/mcpChatEngine';
 
 interface UseChatProps {
   apiKeys: ApiKeys;
@@ -105,10 +106,21 @@ export const useChat = ({
     setInput('');
     setIsLoading(true);
     let botResponseText = '';
+    let botToolsUsed: string[] = [];
     let errorOccurred = false;
     let isStreaming = false;
+    const connectedServers = mcpServers.filter((s) => s.status === 'connected' && s.client);
     try {
-      if (langchainAgent) {
+      if (connectedServers.length > 0 && apiKeys[activeProvider]?.trim()) {
+        const res = await runMcpToolChat({
+          provider: activeProvider,
+          apiKey: apiKeys[activeProvider].trim(),
+          messages: updatedMessages,
+          servers: connectedServers,
+        });
+        botResponseText = res.reply;
+        botToolsUsed = res.toolsUsed;
+      } else if (langchainAgent) {
         const langchainMessages = updatedMessages.slice(-20).map(msg => {
           if (msg.sender === 'user' && typeof msg.text === 'string' && msg.text.trim() !== '') {
             return new HumanMessage(msg.text);
@@ -220,7 +232,8 @@ export const useChat = ({
         text: botResponseText,
         sender: errorOccurred ? 'error' : 'bot',
         timestamp: new Date(),
-        provider: langchainAgent ? undefined : activeProvider
+        provider: (connectedServers.length > 0 || langchainAgent) ? undefined : activeProvider,
+        toolsUsed: botToolsUsed.length ? botToolsUsed : undefined,
       };
       setMessages(prev => [...prev, botMessage]);
       setIsLoading(false);

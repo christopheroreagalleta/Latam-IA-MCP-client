@@ -18,7 +18,8 @@ export interface ChatMessage {
   text: string;
   sender: 'user' | 'bot' | 'system' | 'error';
   timestamp: Date;
-  provider?: LLMProvider; 
+  provider?: LLMProvider;
+  toolsUsed?: string[];
 }
 
 export type MCPConnectionStatus = 'idle' | 'connecting' | 'connected' | 'streaming' | 'error';

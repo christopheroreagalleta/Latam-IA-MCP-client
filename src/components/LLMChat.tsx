@@ -77,9 +77,10 @@ const LLMChat: React.FC<LLMChatProps> = ({
     }
   };
 
-  const providerTitleName = langchainAgent
-    ? 'MCP Agent'
-    : activeProvider.charAt(0).toUpperCase() + activeProvider.slice(1);
+  const providerTitleName =
+    langchainAgent || connectedCount > 0
+      ? `MCP Agent (${activeProvider.charAt(0).toUpperCase() + activeProvider.slice(1)})`
+      : activeProvider.charAt(0).toUpperCase() + activeProvider.slice(1);
 
   const isInputDisabled =
     isLoading ||
@@ -192,6 +193,18 @@ const LLMChat: React.FC<LLMChatProps> = ({
                       </span>
                     ) : msg.sender === 'bot' ? (
                       <div className="prose prose-sm prose-slate max-w-none min-w-0 space-y-2 [&>*:first-child]:mt-0 [&>*:last-child]:mb-0">
+                        {msg.toolsUsed && msg.toolsUsed.length > 0 && (
+                          <div className="mb-2 flex flex-wrap gap-1.5">
+                            {Array.from(new Set(msg.toolsUsed)).map((t) => (
+                              <span
+                                key={t}
+                                className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-700"
+                              >
+                                Tool: {t}
+                              </span>
+                            ))}
+                          </div>
+                        )}
                         <ReactMarkdown
                           components={{
                             a: (props) => (
