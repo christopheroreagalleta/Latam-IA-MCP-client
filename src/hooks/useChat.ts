@@ -18,6 +18,7 @@ interface UseChatReturn {
   setInput: (input: string) => void;
   isLoading: boolean;
   handleSend: () => Promise<void>;
+  clearChat: () => void;
   messagesEndRef: React.RefObject<HTMLDivElement>;
   chatContainerRef: React.RefObject<HTMLDivElement>;
 }
@@ -227,12 +228,45 @@ export const useChat = ({
     }
   };
 
+  const clearChat = useCallback(() => {
+    if (isLoading) return;
+    const isCurrentProviderAvailable = activeLLMService?.isAvailable(apiKeys[activeProvider]) || false;
+    const providerName = activeProvider.charAt(0).toUpperCase() + activeProvider.slice(1);
+    setInput('');
+    if (langchainAgent) {
+      setMessages([{
+        id: `system-init-${Date.now()}`,
+        text: 'Langchain agent with MCP tools ready. Type your message below.',
+        sender: 'system',
+        timestamp: new Date(),
+        provider: undefined,
+      }]);
+    } else if (isCurrentProviderAvailable) {
+      setMessages([{
+        id: `system-init-${Date.now()}`,
+        text: `${providerName} chat ready. Type your message below.`,
+        sender: 'system',
+        timestamp: new Date(),
+        provider: activeProvider,
+      }]);
+    } else {
+      setMessages([{
+        id: `system-unavailable-${Date.now()}`,
+        text: `${providerName} API Key not provided or invalid. Please set it in API Key Management.`,
+        sender: 'system',
+        timestamp: new Date(),
+        provider: activeProvider,
+      }]);
+    }
+  }, [isLoading, activeLLMService, apiKeys, activeProvider, langchainAgent]);
+
   return {
     messages,
     input,
     setInput,
     isLoading,
     handleSend,
+    clearChat,
     messagesEndRef,
     chatContainerRef,
   };
